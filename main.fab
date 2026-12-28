@@ -2,7 +2,15 @@ use console;
 use "src/tty.fab";
 use "src/Editor.fab";
 
+#define VERSION "1.0"
+
 define main(list<string> args) -> int {
+    if args.length() == 2 && (args[1] == "-h" || args[1] == "--version")
+    {
+        write "Vim-\tv" + VERSION;
+        return 0;
+    }
+
     string esc = cast<char>(27).to_str();
     string target = args.length() > 1 ? args[1] : "";
     Editor ed = new Editor(target);
