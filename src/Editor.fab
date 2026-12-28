@@ -1,0 +1,271 @@
+use io;
+use strbuf;
+use console;
+use "tty.fab";
+
+enum Mode {
+    Normal,
+    Insert,
+    Command
+}
+
+class Editor {
+    public:
+        list<string> lines;
+        int cx = 0;
+        int cy = 0;
+        int row_off = 0;
+        int screen_rows = 24;
+        int screen_cols = 80;
+        Mode mode = Mode.Normal;
+        string filename = "";
+        string cmd_buf = "";
+        string status_msg = "HELP: i = Insert | Esc = Normal | :w = Save | :q = Quit";
+        string esc = "";
+        bool dirty = false;
+        bool running = true;
+
+    Editor(string path) {
+        this.esc = cast<char>(27).to_str();
+        this.filename = path;
+        if path != "" && file_exists(path) {
+            this.lines = file_lines(path);
+        }
+        if this.lines.empty() {
+            this.lines.addend("");
+        }
+    }
+
+    define clamp_cursor() {
+        if cy < 0 { cy = 0; }
+        if cy >= lines.length() { cy = lines.length() - 1; }
+        int line_len = lines[cy].length();
+        int max_x = mode == Mode.Insert ? line_len : (line_len > 0 ? line_len - 1 : 0);
+        if cx > max_x { cx = max_x; }
+        if cx < 0 { cx = 0; }
+    }
+
+    define scroll() {
+        int text_rows = screen_rows - 2;
+        if cy < row_off {
+            row_off = cy;
+        }
+        if cy >= row_off + text_rows {
+            row_off = cy - text_rows + 1;
+        }
+    }
+
+    define render() {
+        screen_rows = tty_rows();
+        screen_cols = tty_cols();
+        this.scroll();
+
+        strbuf sb = sb_new();
+        sb.addend($"{esc}[?25l{esc}[H");
+
+        int text_rows = screen_rows - 2;
+        for (int y = 0; y < text_rows; y++) {
+            int file_row = y + row_off;
+            if file_row < lines.length() {
+                string line = lines[file_row];
+                if line.length() > screen_cols {
+                    line = line.substr(0, screen_cols);
+                }
+                sb.addend(line);
+            } else {
+                sb.addend($"{esc}[34m~{esc}[0m");
+            }
+            sb.addend($"{esc}[K\r\n");
+        }
+
+        string mode_str = mode == Mode.Normal ? " NORMAL " : (mode == Mode.Insert ? " INSERT " : " COMMAND ");
+        string fname = filename == "" ? "[No Name]" : filename;
+        string mod_flag = dirty ? " [+]" : "";
+        string left_status = $"{mode_str} {fname}{mod_flag}";
+        string right_status = $"{cy + 1}:{cx + 1} ";
+
+        int pad = screen_cols - left_status.length() - right_status.length();
+        sb.addend($"{esc}[7m");
+        sb.addend(left_status);
+        if pad > 0 {
+            sb.addend_char_repeat(' ', pad);
+        }
+        sb.addend(right_status);
+        sb.addend($"{esc}[0m\r\n");
+
+        if mode == Mode.Command {
+            sb.addend($":{cmd_buf}");
+        } else {
+            sb.addend(status_msg);
+        }
+        sb.addend($"{esc}[K");
+
+        int cur_y = (cy - row_off) + 1;
+        int cur_x = cx + 1;
+        if mode == Mode.Command {
+            cur_y = screen_rows;
+            cur_x = cmd_buf.length() + 2;
+        }
+        sb.addend($"{esc}[{cur_y};{cur_x}H{esc}[?25h");
+
+        write sb.to_str();
+        console.flush();
+        delete sb;
+    }
+
+    define insert_char(char c) {
+        string line = lines[cy];
+        string left = line.substr(0, cx);
+        string right = line.substr(cx, line.length() - cx);
+        lines[cy] = left + c.to_str() + right;
+        cx++;
+        dirty = true;
+    }
+
+    define insert_newline() {
+        string line = lines[cy];
+        string left = line.substr(0, cx);
+        string right = line.substr(cx, line.length() - cx);
+        lines[cy] = left;
+        lines.insert(cy + 1, right);
+        cy++;
+        cx = 0;
+        dirty = true;
+    }
+
+    define backspace() {
+        if cx > 0 {
+            string line = lines[cy];
+            string left = line.substr(0, cx - 1);
+            string right = line.substr(cx, line.length() - cx);
+            lines[cy] = left + right;
+            cx--;
+            dirty = true;
+        } else if cy > 0 {
+            string curr = lines[cy];
+            int prev_len = lines[cy - 1].length();
+            lines[cy - 1] = lines[cy - 1] + curr;
+            lines.remove_at(cy);
+            cy--;
+            cx = prev_len;
+            dirty = true;
+        }
+    }
+
+    define delete_char_under() {
+        string line = lines[cy];
+        if line.empty() { return; }
+        string left = line.substr(0, cx);
+        string right = line.substr(cx + 1, line.length() - cx - 1);
+        lines[cy] = left + right;
+        dirty = true;
+        this.clamp_cursor();
+    }
+
+    define save_file() {
+        if filename == "" {
+            status_msg = "Error: No file name (use :w filename)";
+            return;
+        }
+        string content = lines.join("\n");
+        if file_write(filename, content) {
+            dirty = false;
+            status_msg = $"\"{filename}\" {lines.length()}L written";
+        } else {
+            status_msg = $"Error: {io_error()}";
+        }
+    }
+
+    define exec_command() {
+        string cmd = cmd_buf.trim();
+        if cmd == "q" {
+            if dirty {
+                status_msg = "No write since last change (add ! to override)";
+            } else {
+                running = false;
+            }
+        } else if cmd == "q!" {
+            running = false;
+        } else if cmd == "w" {
+            this.save_file();
+        } else if cmd.start_with("w ") {
+            filename = cmd.substr(2, cmd.length() - 2).trim();
+            this.save_file();
+        } else if cmd == "wq" || cmd == "x" {
+            this.save_file();
+            if !dirty { running = false; }
+        } else if cmd != "" {
+            status_msg = $"Not an editor command: {cmd}";
+        }
+        cmd_buf = "";
+        mode = Mode.Normal;
+        this.clamp_cursor();
+    }
+
+        define handle_key(int key) {
+        if key == 0 { return; }
+
+        if mode == Mode.Normal {
+            status_msg = "";
+            if key == 105 { // 'i'
+                mode = Mode.Insert;
+            } else if key == 97 { // 'a'
+                mode = Mode.Insert;
+                if lines[cy].length() > 0 { cx++; }
+            } else if key == 111 { // 'o'
+                lines.insert(cy + 1, "");
+                cy++;
+                cx = 0;
+                mode = Mode.Insert;
+                dirty = true;
+            } else if key == 120 { // 'x'
+                this.delete_char_under();
+            } else if key == 58 { // ':'
+                mode = Mode.Command;
+                cmd_buf = "";
+            } else if key == 104 || key == 1002 { // 'h' / Left
+                cx--;
+            } else if key == 106 || key == 1001 { // 'j' / Down
+                cy++;
+            } else if key == 107 || key == 1000 { // 'k' / Up
+                cy--;
+            } else if key == 108 || key == 1003 { // 'l' / Right
+                cx++;
+            } else {
+                status_msg = $"Key code: {key}";
+            }
+            this.clamp_cursor();
+        } else if mode == Mode.Insert {
+            if key == 27 {
+                mode = Mode.Normal;
+                if cx > 0 { cx--; }
+                this.clamp_cursor();
+            } else if key == 13 || key == 10 {
+                this.insert_newline();
+            } else if key == 8 || key == 127 {
+                this.backspace();
+            } else if key == 1000 { cy--; this.clamp_cursor(); }
+              else if key == 1001 { cy++; this.clamp_cursor(); }
+              else if key == 1002 { cx--; this.clamp_cursor(); }
+              else if key == 1003 { cx++; this.clamp_cursor(); }
+              else if key >= 32 && key <= 126 {
+                this.insert_char(cast<char>(key));
+            }
+        } else if mode == Mode.Command {
+            if key == 27 {
+                mode = Mode.Normal;
+                cmd_buf = "";
+            } else if key == 13 || key == 10 {
+                this.exec_command();
+            } else if key == 8 || key == 127 {
+                if cmd_buf.length() > 0 {
+                    cmd_buf = cmd_buf.substr(0, cmd_buf.length() - 1);
+                } else {
+                    mode = Mode.Normal;
+                }
+            } else if key >= 32 && key <= 126 {
+                cmd_buf = cmd_buf + cast<char>(key).to_str();
+            }
+        }
+    }
+}

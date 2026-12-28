@@ -1,0 +1,5 @@
+native define tty_enable_raw() -> void;
+native define tty_disable_raw() -> void;
+native define tty_read_key() -> int;
+native define tty_rows() -> int;
+native define tty_cols() -> int;

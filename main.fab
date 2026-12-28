@@ -1,0 +1,28 @@
+use console;
+use "src/tty.fab";
+use "src/Editor.fab";
+
+define main(list<string> args) -> int {
+    string esc = cast<char>(27).to_str();
+    string target = args.length() > 1 ? args[1] : "";
+    Editor ed = new Editor(target);
+
+    write $"{esc}[?1049h";
+    console.flush();
+    tty_enable_raw();
+
+    try {
+        while (ed.running) {
+            ed.render();
+            int k = tty_read_key();
+            ed.handle_key(k);
+        }
+    } finally {
+        write $"{esc}[?1049l{esc}[?25h";
+        console.flush();
+        tty_disable_raw();
+    }
+
+    delete ed;
+    return 0;
+}
