@@ -1,6 +1,7 @@
-use io;
+﻿use io;
 use strbuf;
 use console;
+use json;
 use "tty.fab";
 
 enum Mode {
@@ -24,8 +25,16 @@ class Editor {
         string esc = "";
         bool dirty = false;
         bool running = true;
+        dict<string, string> kw_colors;
+        bool has_syntax = false;
+        string number_color = "";
+        bool has_number_color = false;
+        string string_color = "";
+        bool has_string_color = false;
+        string char_color = "";
+        bool has_char_color = false;
 
-    Editor(string path) {
+    Editor(string path, string exe_path) {
         this.esc = cast<char>(27).to_str();
         this.filename = path;
         if path != "" && file_exists(path) {
@@ -34,6 +43,229 @@ class Editor {
         if this.lines.empty() {
             this.lines.addend("");
         }
+        this.load_syntax(exe_path, path);
+    }
+
+    define color_code(string name) -> string {
+        if name == "red" { return "31"; }
+        if name == "green" { return "32"; }
+        if name == "yellow" { return "33"; }
+        if name == "blue" { return "34"; }
+        if name == "magenta" { return "35"; }
+        if name == "cyan" { return "36"; }
+        if name == "white" { return "37"; }
+        if name == "gray" { return "90"; }
+        if name == "grey" { return "90"; }
+        if name == "orange" { return "33"; }
+        if name == "bright_red" { return "91"; }
+        if name == "bright_green" { return "92"; }
+        if name == "bright_yellow" { return "93"; }
+        if name == "bright_blue" { return "94"; }
+        if name == "bright_magenta" { return "95"; }
+        if name == "bright_cyan" { return "96"; }
+        return "37";
+    }
+
+    define is_word_char(string ch) -> bool {
+        if ch.length() != 1 { return false; }
+        string letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_#";
+        return letters.contains(ch);
+    }
+
+    define file_ext(string name) -> string {
+        int dot = -1;
+        for (int i = 0; i < name.length(); i++) {
+            if name.substr(i, 1) == "." { dot = i; }
+        }
+        if dot < 0 { return ""; }
+        return name.substr(dot + 1, name.length() - dot - 1);
+    }
+
+    define dir_name(string path) -> string {
+        int sep = -1;
+        for (int i = 0; i < path.length(); i++) {
+            string ch = path.substr(i, 1);
+            if ch == "/" || ch == "\\" { sep = i; }
+        }
+        if sep < 0 { return ""; }
+        return path.substr(0, sep);
+    }
+
+    define json_unquote(json item) -> string {
+        string s = item.to_str();
+        if s.length() >= 2 && s.substr(0, 1) == "\"" {
+            return s.substr(1, s.length() - 2);
+        }
+        return s;
+    }
+
+    define try_load_syntax_file(string path) -> bool {
+        if !file_exists(path) { return false; }
+        string raw = file_read(path);
+        if !json_valid(raw) { return false; }
+        json root = json_parse(raw);
+        list<string> keys = root.keys();
+        for (int i = 0; i < keys.length(); i++) {
+            string key = keys[i];
+
+            if key == "numbs" || key == "nums" || key == "numbers" || key == "number" {
+                string c = root.get_str(key, "");
+                if c != "" {
+                    this.number_color = this.color_code(c);
+                    this.has_number_color = true;
+                }
+            } else if key == "strings" || key == "string" || key == "quotes" || key == "quote" {
+                string c = root.get_str(key, "");
+                if c != "" {
+                    this.string_color = this.color_code(c);
+                    this.has_string_color = true;
+                }
+            } else if key == "chars" || key == "char" {
+                string c = root.get_str(key, "");
+                if c != "" {
+                    this.char_color = this.color_code(c);
+                    this.has_char_color = true;
+                }
+            } else {
+                string code = this.color_code(key);
+                json arr = root.get(key);
+                int n = arr.length();
+                for (int j = 0; j < n; j++) {
+                    json item = arr.get(j);
+                    string word = this.json_unquote(item);
+                    if word != "" {
+                        kw_colors[word] = code;
+                    }
+                }
+            }
+        }
+        this.has_syntax = true;
+        return true;
+    }
+
+    define load_syntax(string exe_path, string filename) {
+        string ext = this.file_ext(filename);
+        if ext == "" { return; }
+
+        string exe_dir = this.dir_name(exe_path);
+
+        // 1) <exe_dir>/syntax/<ext>.json
+        if exe_dir != "" {
+            if this.try_load_syntax_file($"{exe_dir}/syntax/{ext}.json") { return; }
+            if this.try_load_syntax_file($"{exe_dir}\\syntax\\{ext}.json") { return; }
+            if this.try_load_syntax_file($"{exe_dir}/syntax/{ext}") { return; }
+            if this.try_load_syntax_file($"{exe_dir}\\syntax\\{ext}") { return; }
+            // 2) <exe_dir>/<ext>.json
+            if this.try_load_syntax_file($"{exe_dir}/{ext}.json") { return; }
+        }
+
+        // 3) ./syntax/<ext>.json (current working dir)
+        if this.try_load_syntax_file($"syntax/{ext}.json") { return; }
+        if this.try_load_syntax_file($"syntax\\{ext}.json") { return; }
+        if this.try_load_syntax_file($"syntax/{ext}") { return; }
+    }
+
+    define is_digit(string ch) -> bool {
+        if ch.length() != 1 { return false; }
+        return "0123456789".contains(ch);
+    }
+
+    define flush_token(strbuf sb, string token) {
+        if token == "" { return; }
+        if kw_colors.contains(token) {
+            string code = kw_colors[token];
+            sb.addend($"{esc}[{code}m{token}{esc}[0m");
+        } else {
+            sb.addend(token);
+        }
+    }
+
+    define highlight(string line) -> string {
+        if !this.has_syntax { return line; }
+
+        strbuf sb = sb_new();
+        string token = "";
+        int i = 0;
+        while (i < line.length()) {
+            string ch = line.substr(i, 1);
+
+            // String literal: "..."
+            if this.has_string_color && ch == "\"" {
+                this.flush_token(sb, token);
+                token = "";
+                string lit = ch;
+                i++;
+                while (i < line.length()) {
+                    string c2 = line.substr(i, 1);
+                    lit = lit + c2;
+                    i++;
+                    if c2 == "\\" && i < line.length() {
+                        lit = lit + line.substr(i, 1);
+                        i++;
+                    } else if c2 == "\"" {
+                        break;
+                    }
+                }
+                sb.addend($"{esc}[{string_color}m{lit}{esc}[0m");
+                continue;
+            }
+
+            // Char literal: '...'
+            if this.has_char_color && ch == "'" {
+                this.flush_token(sb, token);
+                token = "";
+                string lit = ch;
+                i++;
+                while (i < line.length()) {
+                    string c2 = line.substr(i, 1);
+                    lit = lit + c2;
+                    i++;
+                    if c2 == "\\" && i < line.length() {
+                        lit = lit + line.substr(i, 1);
+                        i++;
+                    } else if c2 == "'" {
+                        break;
+                    }
+                }
+                sb.addend($"{esc}[{char_color}m{lit}{esc}[0m");
+                continue;
+            }
+
+            // Number literal (simple): starts with digit when not inside a word token
+            if this.has_number_color && token == "" && this.is_digit(ch) {
+                string num = "";
+                while (i < line.length()) {
+                    string c2 = line.substr(i, 1);
+                    if this.is_digit(c2) || c2 == "." || c2 == "x" || c2 == "X" || c2 == "b" || c2 == "B" || c2 == "o" || c2 == "O" {
+                        // allow hex letters a-f/A-F only loosely as word chars in number context
+                        num = num + c2;
+                        i++;
+                    } else if c2 == "a" || c2 == "c" || c2 == "d" || c2 == "e" || c2 == "f" || c2 == "A" || c2 == "C" || c2 == "D" || c2 == "E" || c2 == "F" {
+                        num = num + c2;
+                        i++;
+                    } else {
+                        break;
+                    }
+                }
+                sb.addend($"{esc}[{number_color}m{num}{esc}[0m");
+                continue;
+            }
+
+            if this.is_word_char(ch) {
+                token = token + ch;
+            } else {
+                this.flush_token(sb, token);
+                token = "";
+                sb.addend(ch);
+            }
+            i++;
+        }
+
+        this.flush_token(sb, token);
+
+        string out = sb.to_str();
+        delete sb;
+        return out;
     }
 
     define clamp_cursor() {
@@ -71,7 +303,7 @@ class Editor {
                 if line.length() > screen_cols {
                     line = line.substr(0, screen_cols);
                 }
-                sb.addend(line);
+                sb.addend(this.highlight(line));
             } else {
                 sb.addend($"{esc}[34m~{esc}[0m");
             }
@@ -202,7 +434,7 @@ class Editor {
         this.clamp_cursor();
     }
 
-        define handle_key(int key) {
+    define handle_key(int key) {
         if key == 0 { return; }
 
         if mode == Mode.Normal {

@@ -16,6 +16,18 @@ $Out = Join-Path $InstallDir $BinName
 Write-Host "Downloading Vim- ($Asset) from $Repo..."
 Invoke-WebRequest -Uri $Url -OutFile $Out -UseBasicParsing
 
+# Download syntax files (optional, for highlighting)
+$SyntaxDir = Join-Path $InstallDir "syntax"
+New-Item -ItemType Directory -Force -Path $SyntaxDir | Out-Null
+foreach ($f in @("cpp.json", "c.json", "cs.json", "fab.json")) {
+    try {
+        $SyntaxUrl = "https://raw.githubusercontent.com/$Repo/main/syntax/$f"
+        Invoke-WebRequest -Uri $SyntaxUrl -OutFile (Join-Path $SyntaxDir $f) -UseBasicParsing
+    } catch {
+        # syntax file is optional
+    }
+}
+
 # Add install dir to user PATH (persistent) if it's not there yet
 $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
 if (-not $userPath) { $userPath = "" }

@@ -26,6 +26,18 @@ fi
 
 chmod +x "$OUT"
 
+# Download syntax files (optional, for highlighting)
+SYNTAX_DIR="$INSTALL_DIR/syntax"
+mkdir -p "$SYNTAX_DIR"
+for f in cpp.json c.json cs.json fab.json; do
+  SYNTAX_URL="https://raw.githubusercontent.com/${REPO}/main/syntax/$f"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL "$SYNTAX_URL" -o "$SYNTAX_DIR/$f" 2>/dev/null || true
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q -O "$SYNTAX_DIR/$f" "$SYNTAX_URL" 2>/dev/null || true
+  fi
+done
+
 # Add install dir to PATH in common shell profile files (if not already there)
 add_path_to_file() {
   local file="$1"

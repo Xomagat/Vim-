@@ -1,0 +1,8 @@
+﻿{
+  "orange": ["int", "short", "long", "float", "double", "char", "bool", "string", "void", "list", "dict"],
+  "magenta": ["if", "else", "for", "while", "return", "class", "struct", "public", "private", "protected", "new", "delete", "try", "catch", "finally", "throw", "enum", "use", "native", "define", "cast", "in"],
+  "green": ["true", "false", "this", "null"],
+  "yellow": ["writeln", "write"],
+  "numbers": "bright_yellow",
+  "strings": "green"
+}

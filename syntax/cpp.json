@@ -1,0 +1,9 @@
+﻿{
+  "orange": ["int", "short", "long", "float", "double", "char", "bool", "void", "auto", "unsigned", "signed", "const", "static", "string", "list", "dict"],
+  "magenta": ["if", "else", "for", "while", "do", "switch", "case", "break", "continue", "return", "class", "struct", "public", "private", "protected", "new", "delete", "try", "catch", "throw", "namespace", "using", "template", "typename", "enum"],
+  "green": ["true", "false", "nullptr"],
+  "cyan": ["#include", "#define", "#ifdef", "#ifndef", "#endif", "#pragma"],
+  "numbers": "bright_yellow",
+  "strings": "green",
+  "chars": "green"
+}

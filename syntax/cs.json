@@ -1,0 +1,9 @@
+﻿{
+  "orange": ["int", "short", "long", "float", "double", "char", "bool", "void", "string", "var", "object", "decimal", "byte"],
+  "magenta": ["if", "else", "for", "while", "do", "switch", "case", "break", "continue", "return", "class", "struct", "public", "private", "protected", "new", "try", "catch", "throw", "namespace", "using", "enum", "interface", "static", "readonly", "const", "async", "await", "get", "set"],
+  "green": ["true", "false", "null", "this", "base"],
+  "cyan": ["#region", "#endregion", "#if", "#endif"],
+  "numbers": "bright_yellow",
+  "strings": "green",
+  "chars": "green"
+}
