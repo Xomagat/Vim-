@@ -6,7 +6,7 @@ set -euo pipefail
 
 REPO="Xomagat/Vim-"
 ASSET="vimm" # asset name in GitHub Releases (latest)
-INSTALL_DIR="${INSTALL_DIR:-$HOME/.local/bin}"
+INSTALL_DIR="${INSTALL_DIR:-$HOME/vimm}"
 BIN_NAME="vimm"
 
 mkdir -p "$INSTALL_DIR"
@@ -26,5 +26,35 @@ fi
 
 chmod +x "$OUT"
 
+# Add install dir to PATH in common shell profile files (if not already there)
+add_path_to_file() {
+  local file="$1"
+  if [ -f "$file" ]; then
+    if ! grep -Fq "$INSTALL_DIR" "$file"; then
+      {
+        echo ""
+        echo "# Vim-"
+        echo "export PATH=\"$INSTALL_DIR:\$PATH\""
+      } >> "$file"
+      echo "Added $INSTALL_DIR to PATH in $file"
+    fi
+  fi
+}
+
+added=0
+for rc in "$HOME/.bashrc" "$HOME/.zshrc" "$HOME/.profile"; do
+  if [ -f "$rc" ]; then
+    add_path_to_file "$rc"
+    added=1
+  fi
+done
+
+if [ "$added" -eq 0 ]; then
+  printf '\n# Vim-\nexport PATH="%s:$PATH"\n' "$INSTALL_DIR" >> "$HOME/.profile"
+  echo "Added $INSTALL_DIR to PATH in $HOME/.profile"
+fi
+
+export PATH="$INSTALL_DIR:$PATH"
+
 echo "Done: $OUT"
-echo "If 'vimm' is not found, add this folder to PATH: $INSTALL_DIR"
+echo "Open a new terminal (or source your shell profile), then run: vimm"

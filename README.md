@@ -18,7 +18,7 @@
 irm https://raw.githubusercontent.com/Xomagat/Vim-/main/install.ps1 | iex
 ```
 
-Или вручную: скачай `vimm.exe` из [Releases](https://github.com/Xomagat/Vim-/releases/latest) и положи куда удобно.
+Скрипт создаст папку `C:\Users\<you>\vimm`, скачает туда `vimm.exe` и добавит эту папку в PATH (для пользователя). После этого открой новый терминал и запускай `vimm`.
 
 ### Linux
 
@@ -26,7 +26,11 @@ irm https://raw.githubusercontent.com/Xomagat/Vim-/main/install.ps1 | iex
 curl -fsSL https://raw.githubusercontent.com/Xomagat/Vim-/main/install.sh | bash
 ```
 
-Или вручную: скачай бинарник `vimm` из [Releases](https://github.com/Xomagat/Vim-/releases/latest), положи в папку из `PATH` и сделай `chmod +x vimm`.
+Скрипт создаст папку `~/vimm`, скачает туда `vimm` и пропишет её в PATH (в `.bashrc`/`.zshrc`/`.profile`, что найдётся). После этого открой новый терминал (или сделай `source` своего профиля) и запускай `vimm`.
+
+### Вручную (если не доверяешь скриптам)
+
+Скачай нужный бинарник из [Releases](https://github.com/Xomagat/Vim-/releases/latest), положи в папку `vimm` в домашней директории и добавь эту папку в PATH.
 
 ## Как им пользоваться
 

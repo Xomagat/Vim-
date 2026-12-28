@@ -5,7 +5,7 @@ $ErrorActionPreference = "Stop"
 
 $Repo = "Xomagat/Vim-"
 $Asset = "vimm.exe" # asset name in GitHub Releases (latest)
-$InstallDir = if ($env:INSTALL_DIR) { $env:INSTALL_DIR } else { Join-Path $env:USERPROFILE ".local\bin" }
+$InstallDir = if ($env:INSTALL_DIR) { $env:INSTALL_DIR } else { Join-Path $env:USERPROFILE "vimm" }
 $BinName = "vimm.exe"
 
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
@@ -16,5 +16,23 @@ $Out = Join-Path $InstallDir $BinName
 Write-Host "Downloading Vim- ($Asset) from $Repo..."
 Invoke-WebRequest -Uri $Url -OutFile $Out -UseBasicParsing
 
+# Add install dir to user PATH (persistent) if it's not there yet
+$userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+if (-not $userPath) { $userPath = "" }
+$pathParts = $userPath.Split(";") | Where-Object { $_ -ne "" }
+if ($pathParts -notcontains $InstallDir) {
+    $newUserPath = if ($userPath.TrimEnd(";")) { $userPath.TrimEnd(";") + ";" + $InstallDir } else { $InstallDir }
+    [Environment]::SetEnvironmentVariable("Path", $newUserPath, "User")
+
+    $sessionParts = $env:Path.Split(";") | Where-Object { $_ -ne "" }
+    if ($sessionParts -notcontains $InstallDir) {
+        $env:Path = $env:Path.TrimEnd(";") + ";" + $InstallDir
+    }
+
+    Write-Host "Added to PATH (User): $InstallDir"
+} else {
+    Write-Host "PATH already contains: $InstallDir"
+}
+
 Write-Host "Done: $Out"
-Write-Host "If 'vimm' is not found, add this folder to PATH: $InstallDir"
+Write-Host "Open a new terminal, then run: vimm"
