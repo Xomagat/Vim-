@@ -1,0 +1,7 @@
+﻿{
+  "magenta": ["color", "background", "background-color", "display", "position", "margin", "padding", "border", "width", "height", "font-size", "font-family", "font-weight", "text-align", "flex", "grid", "gap", "align-items", "justify-content", "top", "left", "right", "bottom", "content"],
+  "orange": ["none", "block", "inline", "flex", "grid", "absolute", "relative", "fixed", "sticky", "center", "auto", "bold", "normal", "hidden"],
+  "green": ["inherit", "initial", "unset"],
+  "numbers": "bright_yellow",
+  "strings": "green"
+}

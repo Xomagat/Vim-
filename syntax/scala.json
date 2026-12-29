@@ -1,0 +1,7 @@
+﻿{
+  "orange": ["Int", "Long", "Float", "Double", "Boolean", "Char", "String", "Unit", "Any", "List", "Map", "Set", "Seq"],
+  "magenta": ["def", "val", "var", "if", "else", "for", "while", "match", "case", "return", "class", "object", "trait", "extends", "with", "import", "package", "try", "catch", "finally", "throw", "new", "override", "implicit", "lazy", "sealed", "abstract", "private", "protected", "yield"],
+  "green": ["true", "false", "null", "this", "super"],
+  "numbers": "bright_yellow",
+  "strings": "green"
+}

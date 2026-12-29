@@ -1,0 +1,6 @@
+﻿{
+  "green": ["true", "false", "null", "yes", "no"],
+  "magenta": ["name", "version", "description", "dependencies", "scripts", "services", "jobs", "steps", "run", "uses", "on", "env"],
+  "numbers": "bright_yellow",
+  "strings": "green"
+}

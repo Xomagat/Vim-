@@ -1,0 +1,7 @@
+﻿{
+  "orange": ["int", "double", "String", "bool", "List", "Map", "Set", "void", "dynamic", "var"],
+  "magenta": ["if", "else", "for", "while", "do", "switch", "case", "break", "continue", "return", "class", "extends", "implements", "with", "import", "library", "async", "await", "try", "catch", "finally", "throw", "new", "const", "final", "static", "public", "private", "get", "set", "in", "is"],
+  "green": ["true", "false", "null", "this", "super"],
+  "numbers": "bright_yellow",
+  "strings": "green"
+}

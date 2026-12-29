@@ -1,0 +1,8 @@
+﻿{
+  "orange": ["int", "short", "long", "float", "double", "char", "boolean", "byte", "void", "String"],
+  "magenta": ["if", "else", "for", "while", "do", "switch", "case", "break", "continue", "return", "class", "interface", "extends", "implements", "new", "try", "catch", "finally", "throw", "throws", "public", "private", "protected", "static", "final", "abstract", "import", "package", "this", "super", "instanceof"],
+  "green": ["true", "false", "null"],
+  "numbers": "bright_yellow",
+  "strings": "green",
+  "chars": "green"
+}

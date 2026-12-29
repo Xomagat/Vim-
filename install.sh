@@ -29,7 +29,7 @@ chmod +x "$OUT"
 # Download syntax files (optional, for highlighting)
 SYNTAX_DIR="$INSTALL_DIR/syntax"
 mkdir -p "$SYNTAX_DIR"
-for f in cpp.json c.json cs.json fab.json; do
+for f in bash.json bat.json c.json cc.json conf.json cpp.json cs.json css.json dart.json dockerfile.json env.json fab.json go.json h.json hpp.json hs.json html.json hxx.json ini.json java.json js.json json.json jsx.json kt.json less.json lua.json md.json php.json ps1.json py.json rb.json rs.json sass.json scala.json scss.json sh.json sql.json swift.json toml.json ts.json tsx.json vue.json xml.json yaml.json yml.json zig.json zsh.json; do
   SYNTAX_URL="https://raw.githubusercontent.com/${REPO}/main/syntax/$f"
   if command -v curl >/dev/null 2>&1; then
     curl -fsSL "$SYNTAX_URL" -o "$SYNTAX_DIR/$f" 2>/dev/null || true

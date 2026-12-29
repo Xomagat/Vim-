@@ -1,0 +1,7 @@
+﻿{
+  "magenta": ["if", "else", "elseif", "foreach", "for", "while", "switch", "function", "param", "return", "try", "catch", "finally", "throw", "break", "continue", "in"],
+  "green": ["true", "false", "null"],
+  "orange": ["Write-Host", "Get-Content", "Set-Content", "New-Item", "Copy-Item", "Remove-Item", "Select-Object", "ForEach-Object", "Where-Object"],
+  "numbers": "bright_yellow",
+  "strings": "green"
+}

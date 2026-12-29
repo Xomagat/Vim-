@@ -1,0 +1,6 @@
+﻿{
+  "magenta": ["#","##","###","####","#####","######"],
+  "orange": ["TODO", "NOTE", "WARNING"],
+  "strings": "green",
+  "numbers": "bright_yellow"
+}

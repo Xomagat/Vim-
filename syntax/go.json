@@ -1,0 +1,8 @@
+﻿{
+  "orange": ["int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "float32", "float64", "string", "bool", "byte", "rune", "error", "map", "chan"],
+  "magenta": ["if", "else", "for", "switch", "case", "break", "continue", "return", "func", "package", "import", "type", "struct", "interface", "var", "const", "go", "defer", "select", "range", "default", "fallthrough"],
+  "green": ["true", "false", "nil", "iota"],
+  "yellow": ["fmt", "println", "printf", "len", "make", "append", "new"],
+  "numbers": "bright_yellow",
+  "strings": "green"
+}

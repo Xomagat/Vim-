@@ -1,0 +1,7 @@
+﻿{
+  "magenta": ["if", "else", "elseif", "for", "foreach", "while", "do", "switch", "case", "break", "continue", "return", "function", "class", "public", "private", "protected", "static", "new", "try", "catch", "finally", "throw", "namespace", "use", "extends", "implements", "interface", "trait", "const", "echo", "print", "require", "include"],
+  "green": ["true", "false", "null", "this"],
+  "orange": ["int", "float", "string", "bool", "array", "object", "mixed", "void"],
+  "numbers": "bright_yellow",
+  "strings": "green"
+}

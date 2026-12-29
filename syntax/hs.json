@@ -1,0 +1,7 @@
+﻿{
+  "magenta": ["module", "where", "import", "data", "type", "class", "instance", "deriving", "let", "in", "if", "then", "else", "case", "of", "do", "return"],
+  "green": ["True", "False", "Nothing", "Just"],
+  "orange": ["Int", "Integer", "Float", "Double", "Bool", "Char", "String", "Maybe", "IO"],
+  "numbers": "bright_yellow",
+  "strings": "green"
+}

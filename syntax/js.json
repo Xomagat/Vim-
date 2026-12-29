@@ -1,0 +1,8 @@
+﻿{
+  "magenta": ["function", "if", "else", "for", "while", "do", "switch", "case", "break", "continue", "return", "class", "extends", "new", "try", "catch", "finally", "throw", "import", "from", "export", "default", "const", "let", "var", "async", "await", "yield", "typeof", "instanceof", "in", "of"],
+  "green": ["true", "false", "null", "undefined", "this", "super"],
+  "orange": ["Array", "Object", "String", "Number", "Boolean", "Promise", "Map", "Set"],
+  "yellow": ["console", "log", "Math", "JSON"],
+  "numbers": "bright_yellow",
+  "strings": "green"
+}

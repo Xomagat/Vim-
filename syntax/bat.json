@@ -1,0 +1,6 @@
+﻿{
+  "magenta": ["echo", "set", "if", "else", "for", "goto", "call", "exit", "pause", "rem"],
+  "green": ["on", "off"],
+  "numbers": "bright_yellow",
+  "strings": "green"
+}

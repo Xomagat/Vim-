@@ -1,0 +1,6 @@
+﻿{
+  "magenta": ["xml", "version", "encoding"],
+  "orange": ["id", "name", "type", "value", "class"],
+  "strings": "green",
+  "numbers": "bright_yellow"
+}

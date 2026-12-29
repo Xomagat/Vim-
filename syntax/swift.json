@@ -1,0 +1,7 @@
+﻿{
+  "orange": ["Int", "Double", "Float", "String", "Bool", "Array", "Dictionary", "Set", "Optional"],
+  "magenta": ["func", "var", "let", "if", "else", "for", "while", "repeat", "switch", "case", "break", "continue", "return", "class", "struct", "enum", "protocol", "extension", "import", "try", "catch", "throw", "guard", "defer", "public", "private", "internal", "static", "mutating", "in", "as", "is"],
+  "green": ["true", "false", "nil", "self", "super"],
+  "numbers": "bright_yellow",
+  "strings": "green"
+}

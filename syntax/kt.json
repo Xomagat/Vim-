@@ -1,0 +1,7 @@
+﻿{
+  "orange": ["Int", "Long", "Float", "Double", "Boolean", "Char", "String", "Unit", "Any", "List", "Map", "Set"],
+  "magenta": ["fun", "val", "var", "if", "else", "for", "while", "when", "return", "class", "object", "interface", "package", "import", "try", "catch", "finally", "throw", "public", "private", "protected", "internal", "override", "open", "data", "companion", "suspend", "in", "is", "as", "null"],
+  "green": ["true", "false", "null", "this", "super"],
+  "numbers": "bright_yellow",
+  "strings": "green"
+}

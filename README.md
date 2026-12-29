@@ -67,7 +67,7 @@ Vim- умеет простую подсветку по ключевым слов
 
 Как это работает:
 - рядом с `vimm` (или в папке проекта) лежит папка `syntax/`
-- внутри лежат файлы вроде `cpp.json`, `c.json`, `cs.json`, `fab.json`
+- внутри лежат файлы вроде `cpp.json`, `py.json`, `js.json`, `fab.json` и т.д. (сейчас есть набор под популярные языки: C/C++, C#, FAB#, Python, JS/TS, Java, Go, Rust, HTML, CSS, JSON, Shell, Lua)
 - формат такой:
 
 ```json

@@ -1,0 +1,7 @@
+﻿{
+  "magenta": ["def", "class", "module", "if", "elsif", "else", "unless", "while", "until", "for", "do", "end", "return", "yield", "begin", "rescue", "ensure", "raise", "require", "include", "extend", "attr_accessor", "attr_reader", "attr_writer", "case", "when", "then", "and", "or", "not", "in"],
+  "green": ["true", "false", "nil", "self", "super"],
+  "yellow": ["puts", "print", "gets", "lambda", "proc"],
+  "numbers": "bright_yellow",
+  "strings": "green"
+}

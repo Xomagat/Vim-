@@ -1,0 +1,8 @@
+﻿{
+  "magenta": ["function", "if", "then", "else", "elseif", "end", "for", "while", "do", "repeat", "until", "return", "local", "and", "or", "not", "in", "break", "goto"],
+  "green": ["true", "false", "nil", "self"],
+  "orange": ["string", "table", "math", "io", "os"],
+  "yellow": ["print", "require", "pairs", "ipairs", "type", "tonumber", "tostring"],
+  "numbers": "bright_yellow",
+  "strings": "green"
+}

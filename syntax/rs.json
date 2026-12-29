@@ -1,0 +1,9 @@
+﻿{
+  "orange": ["i8", "i16", "i32", "i64", "i128", "u8", "u16", "u32", "u64", "u128", "f32", "f64", "bool", "char", "str", "String", "Vec", "Option", "Result", "Self"],
+  "magenta": ["fn", "let", "mut", "if", "else", "for", "while", "loop", "match", "return", "struct", "enum", "impl", "trait", "pub", "use", "mod", "const", "static", "ref", "move", "async", "await", "where", "as", "in", "break", "continue", "self", "super", "crate"],
+  "green": ["true", "false", "None", "Some", "Ok", "Err"],
+  "yellow": ["println", "format", "vec"],
+  "numbers": "bright_yellow",
+  "strings": "green",
+  "chars": "green"
+}

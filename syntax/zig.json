@@ -1,0 +1,7 @@
+﻿{
+  "orange": ["i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "f32", "f64", "bool", "void"],
+  "magenta": ["const", "var", "fn", "pub", "return", "if", "else", "while", "for", "switch", "break", "continue", "struct", "enum", "union", "try", "catch", "defer", "comptime", "inline", "export", "extern", "asm", "unreachable"],
+  "green": ["true", "false", "null", "undefined"],
+  "numbers": "bright_yellow",
+  "strings": "green"
+}

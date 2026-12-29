@@ -19,7 +19,7 @@ Invoke-WebRequest -Uri $Url -OutFile $Out -UseBasicParsing
 # Download syntax files (optional, for highlighting)
 $SyntaxDir = Join-Path $InstallDir "syntax"
 New-Item -ItemType Directory -Force -Path $SyntaxDir | Out-Null
-foreach ($f in @("cpp.json", "c.json", "cs.json", "fab.json")) {
+foreach ($f in @("bash.json", "bat.json", "c.json", "cc.json", "conf.json", "cpp.json", "cs.json", "css.json", "dart.json", "dockerfile.json", "env.json", "fab.json", "go.json", "h.json", "hpp.json", "hs.json", "html.json", "hxx.json", "ini.json", "java.json", "js.json", "json.json", "jsx.json", "kt.json", "less.json", "lua.json", "md.json", "php.json", "ps1.json", "py.json", "rb.json", "rs.json", "sass.json", "scala.json", "scss.json", "sh.json", "sql.json", "swift.json", "toml.json", "ts.json", "tsx.json", "vue.json", "xml.json", "yaml.json", "yml.json", "zig.json", "zsh.json")) {
     try {
         $SyntaxUrl = "https://raw.githubusercontent.com/$Repo/main/syntax/$f"
         Invoke-WebRequest -Uri $SyntaxUrl -OutFile (Join-Path $SyntaxDir $f) -UseBasicParsing

@@ -1,0 +1,5 @@
+﻿{
+  "green": ["true", "false", "null"],
+  "numbers": "bright_yellow",
+  "strings": "cyan"
+}

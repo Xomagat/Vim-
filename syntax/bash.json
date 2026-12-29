@@ -1,0 +1,7 @@
+﻿{
+  "magenta": ["if", "then", "else", "elif", "fi", "for", "while", "do", "done", "case", "esac", "in", "function", "return", "exit", "export", "local", "set", "unset", "echo", "cd", "source"],
+  "green": ["true", "false"],
+  "orange": ["sudo", "apt", "brew", "curl", "wget", "grep", "sed", "awk", "cat", "ls", "mkdir", "rm", "cp", "mv", "chmod", "chown"],
+  "numbers": "bright_yellow",
+  "strings": "green"
+}

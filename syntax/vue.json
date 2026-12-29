@@ -1,0 +1,7 @@
+﻿{
+  "magenta": ["html", "head", "body", "div", "span", "p", "a", "img", "ul", "ol", "li", "table", "tr", "td", "th", "form", "input", "button", "label", "script", "style", "link", "meta", "title", "h1", "h2", "h3", "h4", "h5", "h6", "section", "nav", "main", "footer", "header"],
+  "orange": ["class", "id", "href", "src", "alt", "type", "name", "value", "placeholder", "action", "method"],
+  "green": ["true", "false"],
+  "strings": "green",
+  "numbers": "bright_yellow"
+}

@@ -1,0 +1,8 @@
+﻿{
+  "magenta": ["def", "class", "if", "elif", "else", "for", "while", "try", "except", "finally", "return", "import", "from", "as", "with", "pass", "break", "continue", "raise", "yield", "lambda", "global", "nonlocal", "in", "is", "not", "and", "or", "match", "case"],
+  "green": ["True", "False", "None", "self"],
+  "orange": ["int", "float", "str", "list", "dict", "set", "bool", "tuple"],
+  "yellow": ["print", "len", "range", "open", "input", "type", "super"],
+  "numbers": "bright_yellow",
+  "strings": "green"
+}
