@@ -1,4 +1,5 @@
 ﻿use console;
+use system;
 use "src/tty.fab";
 use "src/Editor.fab";
 
@@ -24,6 +25,6 @@ define main(list<string> args) -> int {
         tty_disable_raw();
     }
 
-    delete ed;
+    exit(0);
     return 0;
 }

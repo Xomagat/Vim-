@@ -1,37 +1,10 @@
-﻿use io;
+use io;
 use strbuf;
 use console;
 use json;
 use "tty.fab";
-
-enum Mode {
-    Normal,
-    Insert,
-    Command
-}
-
-class Tab {
-    public:
-        list<string> lines;
-        int cx = 0;
-        int cy = 0;
-        int row_off = 0;
-        string filename = "";
-        bool dirty = false;
-        dict<string, string> kw_colors;
-        bool has_syntax = false;
-        string number_color = "";
-        bool has_number_color = false;
-        string string_color = "";
-        bool has_string_color = false;
-        string char_color = "";
-        bool has_char_color = false;
-
-    Tab(string path) {
-        this.filename = path;
-        this.lines.addend("");
-    }
-}
+use "Mode.fab";
+use "Tab.fab";
 
 class Editor {
     public:
@@ -60,11 +33,17 @@ class Editor {
         string exe_path = "";
         list<Tab> tabs;
         int active_tab = 0;
+        strbuf hl_out;
+        strbuf hl_tok;
+        strbuf hl_lit;
 
     Editor(string path, string exe_path) {
         this.esc = cast<char>(27).to_str();
         this.filename = path;
         this.exe_path = exe_path;
+        this.hl_out = sb_new();
+        this.hl_tok = sb_new();
+        this.hl_lit = sb_new();
         if path != "" && file_exists(path) {
             this.lines = file_lines(path);
         }
@@ -99,10 +78,8 @@ class Editor {
         return "37";
     }
 
-    define is_word_char(string ch) -> bool {
-        if ch.length() != 1 { return false; }
-        string letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_#";
-        return letters.contains(ch);
+    define is_word_char(char c) -> bool {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '#';
     }
 
     define file_ext(string name) -> string {
@@ -173,6 +150,7 @@ class Editor {
             }
         }
         this.has_syntax = true;
+        delete root;
         return true;
     }
 
@@ -198,9 +176,8 @@ class Editor {
         if this.try_load_syntax_file($"syntax/{ext}") { return; }
     }
 
-    define is_digit(string ch) -> bool {
-        if ch.length() != 1 { return false; }
-        return "0123456789".contains(ch);
+    define is_digit_char(char c) -> bool {
+        return c >= '0' && c <= '9';
     }
 
     define flush_token(strbuf sb, string token) {
@@ -213,97 +190,128 @@ class Editor {
         }
     }
 
+    define is_hex_char(char c) -> bool {
+        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
+            || c == 'x' || c == 'X' || c == 'b' || c == 'B' || c == 'o' || c == 'O' || c == '.';
+    }
+
     define highlight(string line) -> string {
         if !this.has_syntax { return line; }
 
-        strbuf sb = sb_new();
-        string token = "";
+        this.hl_out.clear();
+        this.hl_tok.clear();
+        this.hl_lit.clear();
+        strbuf sb = this.hl_out;
+        strbuf tok = this.hl_tok;
+        strbuf lit = this.hl_lit;
         int i = 0;
-        while (i < line.length()) {
-            string ch = line.substr(i, 1);
+        int n = line.length();
+        int tok_len = 0;
+
+        while (i < n) {
+            char c = line[i];
 
             // String literal: "..."
-            if this.has_string_color && ch == "\"" {
-                this.flush_token(sb, token);
-                token = "";
-                string lit = ch;
+            if this.has_string_color && c == '"' {
+                if tok_len > 0 {
+                    this.flush_token(sb, tok.to_str());
+                    tok.clear();
+                    tok_len = 0;
+                }
+
+                lit.clear();
+                lit.addend(c.to_str());
                 i++;
-                while (i < line.length()) {
-                    string c2 = line.substr(i, 1);
-                    lit = lit + c2;
+                while (i < n) {
+                    char c2 = line[i];
+                    lit.addend(c2.to_str());
                     i++;
-                    if c2 == "\\" && i < line.length() {
-                        lit = lit + line.substr(i, 1);
+                    if c2 == '\\' && i < n {
+                        lit.addend(line[i].to_str());
                         i++;
-                    } else if c2 == "\"" {
+                    } else if c2 == '"' {
                         break;
                     }
                 }
-                sb.addend($"{esc}[{string_color}m{lit}{esc}[0m");
+                sb.addend($"{esc}[{string_color}m{lit.to_str()}{esc}[0m");
                 continue;
             }
 
             // Char literal: '...'
-            if this.has_char_color && ch == "'" {
-                this.flush_token(sb, token);
-                token = "";
-                string lit = ch;
+            if this.has_char_color && c == '\'' {
+                if tok_len > 0 {
+                    this.flush_token(sb, tok.to_str());
+                    tok.clear();
+                    tok_len = 0;
+                }
+
+                lit.clear();
+                lit.addend(c.to_str());
                 i++;
-                while (i < line.length()) {
-                    string c2 = line.substr(i, 1);
-                    lit = lit + c2;
+                while (i < n) {
+                    char c2 = line[i];
+                    lit.addend(c2.to_str());
                     i++;
-                    if c2 == "\\" && i < line.length() {
-                        lit = lit + line.substr(i, 1);
+                    if c2 == '\\' && i < n {
+                        lit.addend(line[i].to_str());
                         i++;
-                    } else if c2 == "'" {
+                    } else if c2 == '\'' {
                         break;
                     }
                 }
-                sb.addend($"{esc}[{char_color}m{lit}{esc}[0m");
+                sb.addend($"{esc}[{char_color}m{lit.to_str()}{esc}[0m");
                 continue;
             }
 
-            // Number literal (simple): starts with digit when not inside a word token
-            if this.has_number_color && token == "" && this.is_digit(ch) {
-                string num = "";
-                while (i < line.length()) {
-                    string c2 = line.substr(i, 1);
-                    if this.is_digit(c2) || c2 == "." || c2 == "x" || c2 == "X" || c2 == "b" || c2 == "B" || c2 == "o" || c2 == "O" {
-                        // allow hex letters a-f/A-F only loosely as word chars in number context
-                        num = num + c2;
-                        i++;
-                    } else if c2 == "a" || c2 == "c" || c2 == "d" || c2 == "e" || c2 == "f" || c2 == "A" || c2 == "C" || c2 == "D" || c2 == "E" || c2 == "F" {
-                        num = num + c2;
+            // Number literal
+            if this.has_number_color && tok_len == 0 && this.is_digit_char(c) {
+                lit.clear();
+                while (i < n) {
+                    char c2 = line[i];
+                    if this.is_hex_char(c2) {
+                        lit.addend(c2.to_str());
                         i++;
                     } else {
                         break;
                     }
                 }
-                sb.addend($"{esc}[{number_color}m{num}{esc}[0m");
+                sb.addend($"{esc}[{number_color}m{lit.to_str()}{esc}[0m");
                 continue;
             }
 
-            if this.is_word_char(ch) {
-                token = token + ch;
+            if this.is_word_char(c) {
+                tok.addend(c.to_str());
+                tok_len++;
+                i++;
             } else {
-                this.flush_token(sb, token);
-                token = "";
-                sb.addend(ch);
+                if tok_len > 0 {
+                    this.flush_token(sb, tok.to_str());
+                    tok.clear();
+                    tok_len = 0;
+                }
+                int start = i;
+                while (i < n) {
+                    char c3 = line[i];
+                    if this.has_string_color && c3 == '"' { break; }
+                    if this.has_char_color && c3 == '\'' { break; }
+                    if this.has_number_color && this.is_digit_char(c3) { break; }
+                    if this.is_word_char(c3) { break; }
+                    i++;
+                }
+                sb.addend(line.substr(start, i - start));
             }
-            i++;
         }
 
-        this.flush_token(sb, token);
+        if tok_len > 0 {
+            this.flush_token(sb, tok.to_str());
+        }
 
-        string out = sb.to_str();
-        delete sb;
-        return out;
+        return sb.to_str();
     }
 
     define save_to_tab() {
         if tabs.length() == 0 { return; }
-        Tab t = tabs[active_tab];
+        Tab& t = tabs[active_tab];
         t.lines = this.lines;
         t.cx = this.cx;
         t.cy = this.cy;
@@ -323,7 +331,7 @@ class Editor {
     define load_from_tab(int index) {
         if index < 0 || index >= tabs.length() { return; }
         this.active_tab = index;
-        Tab t = tabs[index];
+        Tab& t = tabs[index];
         this.lines = t.lines;
         this.cx = t.cx;
         this.cy = t.cy;
@@ -389,9 +397,19 @@ class Editor {
             this.status_msg = "No write since last change (save or use :q! before closing tab)";
             return;
         }
+        Tab t = tabs[active_tab];
         this.tabs.remove_at(active_tab);
+        delete t;
         if active_tab >= tabs.length() { active_tab = tabs.length() - 1; }
         this.load_from_tab(active_tab);
+    }
+
+    define cleanup() {
+        for (int i = 0; i < tabs.length(); i++) {
+            Tab t = tabs[i];
+            delete t;
+        }
+        tabs.clear();
     }
 
     define clamp_cursor() {
@@ -417,7 +435,6 @@ class Editor {
     define render() {
         screen_rows = tty_rows();
         screen_cols = tty_cols();
-        this.save_to_tab();
         this.scroll();
 
         strbuf sb = sb_new();
@@ -425,9 +442,13 @@ class Editor {
 
         // Tab bar (top line)
         for (int i = 0; i < tabs.length(); i++) {
-            Tab t = tabs[i];
-            string name = t.filename == "" ? "[No Name]" : t.filename;
-            string mark = t.dirty ? "*" : "";
+            string name = tabs[i].filename == "" ? "[No Name]" : tabs[i].filename;
+            bool is_dirty = tabs[i].dirty;
+            if i == active_tab {
+                name = this.filename == "" ? "[No Name]" : this.filename;
+                is_dirty = this.dirty;
+            }
+            string mark = is_dirty ? "*" : "";
             if i == active_tab {
                 sb.addend($"{esc}[7m {i + 1}:{name}{mark} {esc}[0m");
             } else {

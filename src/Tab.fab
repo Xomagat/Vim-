@@ -1,0 +1,25 @@
+﻿use io;
+use json;
+
+class Tab {
+    public:
+        list<string> lines;
+        int cx = 0;
+        int cy = 0;
+        int row_off = 0;
+        string filename = "";
+        bool dirty = false;
+        dict<string, string> kw_colors;
+        bool has_syntax = false;
+        string number_color = "";
+        bool has_number_color = false;
+        string string_color = "";
+        bool has_string_color = false;
+        string char_color = "";
+        bool has_char_color = false;
+
+    Tab(string path) {
+        this.filename = path;
+        this.lines.addend("");
+    }
+}
