@@ -10,6 +10,29 @@ enum Mode {
     Command
 }
 
+class Tab {
+    public:
+        list<string> lines;
+        int cx = 0;
+        int cy = 0;
+        int row_off = 0;
+        string filename = "";
+        bool dirty = false;
+        dict<string, string> kw_colors;
+        bool has_syntax = false;
+        string number_color = "";
+        bool has_number_color = false;
+        string string_color = "";
+        bool has_string_color = false;
+        string char_color = "";
+        bool has_char_color = false;
+
+    Tab(string path) {
+        this.filename = path;
+        this.lines.addend("");
+    }
+}
+
 class Editor {
     public:
         list<string> lines;
@@ -35,6 +58,8 @@ class Editor {
         bool has_char_color = false;
         string pending = "";
         string exe_path = "";
+        list<Tab> tabs;
+        int active_tab = 0;
 
     Editor(string path, string exe_path) {
         this.esc = cast<char>(27).to_str();
@@ -47,6 +72,11 @@ class Editor {
             this.lines.addend("");
         }
         this.load_syntax(exe_path, path);
+
+        Tab t = new Tab(path);
+        this.tabs.addend(t);
+        this.active_tab = 0;
+        this.save_to_tab();
     }
 
     define color_code(string name) -> string {
@@ -271,6 +301,99 @@ class Editor {
         return out;
     }
 
+    define save_to_tab() {
+        if tabs.length() == 0 { return; }
+        Tab t = tabs[active_tab];
+        t.lines = this.lines;
+        t.cx = this.cx;
+        t.cy = this.cy;
+        t.row_off = this.row_off;
+        t.filename = this.filename;
+        t.dirty = this.dirty;
+        t.kw_colors = this.kw_colors;
+        t.has_syntax = this.has_syntax;
+        t.number_color = this.number_color;
+        t.has_number_color = this.has_number_color;
+        t.string_color = this.string_color;
+        t.has_string_color = this.has_string_color;
+        t.char_color = this.char_color;
+        t.has_char_color = this.has_char_color;
+    }
+
+    define load_from_tab(int index) {
+        if index < 0 || index >= tabs.length() { return; }
+        this.active_tab = index;
+        Tab t = tabs[index];
+        this.lines = t.lines;
+        this.cx = t.cx;
+        this.cy = t.cy;
+        this.row_off = t.row_off;
+        this.filename = t.filename;
+        this.dirty = t.dirty;
+        this.kw_colors = t.kw_colors;
+        this.has_syntax = t.has_syntax;
+        this.number_color = t.number_color;
+        this.has_number_color = t.has_number_color;
+        this.string_color = t.string_color;
+        this.has_string_color = t.has_string_color;
+        this.char_color = t.char_color;
+        this.has_char_color = t.has_char_color;
+        this.cmd_buf = "";
+        this.pending = "";
+        this.mode = Mode.Normal;
+        this.status_msg = $"Tab {active_tab + 1}/{tabs.length()}";
+    }
+
+    define open_new_tab(string path) {
+        this.save_to_tab();
+        Tab t = new Tab(path);
+        if path != "" && file_exists(path) {
+            t.lines = file_lines(path);
+        }
+        if t.lines.empty() {
+            t.lines.addend("");
+        }
+        this.tabs.addend(t);
+        this.load_from_tab(tabs.length() - 1);
+        this.load_syntax(this.exe_path, path);
+        this.save_to_tab();
+        this.status_msg = $"Opened tab: {(path == "" ? "[No Name]" : path)}";
+    }
+
+    define next_tab() {
+        if tabs.length() <= 1 { return; }
+        this.save_to_tab();
+        int next = active_tab + 1;
+        if next >= tabs.length() { next = 0; }
+        this.load_from_tab(next);
+    }
+
+    define prev_tab() {
+        if tabs.length() <= 1 { return; }
+        this.save_to_tab();
+        int prev = active_tab - 1;
+        if prev < 0 { prev = tabs.length() - 1; }
+        this.load_from_tab(prev);
+    }
+
+    define close_tab() {
+        if tabs.length() <= 1 {
+            if this.dirty {
+                this.status_msg = "No write since last change (use :q! to force)";
+            } else {
+                this.running = false;
+            }
+            return;
+        }
+        if this.dirty {
+            this.status_msg = "No write since last change (save or use :q! before closing tab)";
+            return;
+        }
+        this.tabs.remove_at(active_tab);
+        if active_tab >= tabs.length() { active_tab = tabs.length() - 1; }
+        this.load_from_tab(active_tab);
+    }
+
     define clamp_cursor() {
         if cy < 0 { cy = 0; }
         if cy >= lines.length() { cy = lines.length() - 1; }
@@ -281,7 +404,8 @@ class Editor {
     }
 
     define scroll() {
-        int text_rows = screen_rows - 2;
+        int text_rows = screen_rows - 3;
+        if text_rows < 1 { text_rows = 1; }
         if cy < row_off {
             row_off = cy;
         }
@@ -293,12 +417,27 @@ class Editor {
     define render() {
         screen_rows = tty_rows();
         screen_cols = tty_cols();
+        this.save_to_tab();
         this.scroll();
 
         strbuf sb = sb_new();
         sb.addend($"{esc}[?25l{esc}[H");
 
-        int text_rows = screen_rows - 2;
+        // Tab bar (top line)
+        for (int i = 0; i < tabs.length(); i++) {
+            Tab t = tabs[i];
+            string name = t.filename == "" ? "[No Name]" : t.filename;
+            string mark = t.dirty ? "*" : "";
+            if i == active_tab {
+                sb.addend($"{esc}[7m {i + 1}:{name}{mark} {esc}[0m");
+            } else {
+                sb.addend($" {i + 1}:{name}{mark} ");
+            }
+        }
+        sb.addend($"{esc}[K\r\n");
+
+        int text_rows = screen_rows - 3;
+        if text_rows < 1 { text_rows = 1; }
         for (int y = 0; y < text_rows; y++) {
             int file_row = y + row_off;
             if file_row < lines.length() {
@@ -335,7 +474,7 @@ class Editor {
         }
         sb.addend($"{esc}[K");
 
-        int cur_y = (cy - row_off) + 1;
+        int cur_y = (cy - row_off) + 2;
         int cur_x = cx + 1;
         if mode == Mode.Command {
             cur_y = screen_rows;
@@ -435,6 +574,7 @@ class Editor {
         string content = lines.join("\n");
         if file_write(filename, content) {
             dirty = false;
+            this.save_to_tab();
             status_msg = $"\"{filename}\" {lines.length()}L written";
         } else {
             status_msg = $"Error: {io_error()}";
@@ -474,6 +614,7 @@ class Editor {
         this.char_color = "";
         this.has_char_color = false;
         this.load_syntax(this.exe_path, path);
+        this.save_to_tab();
         status_msg = $"Opened \"{path}\"";
     }
 
@@ -561,7 +702,18 @@ class Editor {
         } else if cmd == "syntax" {
             status_msg = this.has_syntax ? "Syntax: on" : "Syntax: off";
         } else if cmd == "help" {
-            status_msg = "Commands: w q wq e enew syntax $ <num> help about";
+            status_msg = "Commands: w q wq e enew tabnew tabn tabp tabclose syntax $ <num> help";
+        } else if cmd == "tabnew" {
+            this.open_new_tab("");
+        } else if cmd.start_with("tabnew ") {
+            string path = cmd.substr(7, cmd.length() - 7).trim();
+            this.open_new_tab(path);
+        } else if cmd == "tabnext" || cmd == "tabn" {
+            this.next_tab();
+        } else if cmd == "tabprev" || cmd == "tabp" {
+            this.prev_tab();
+        } else if cmd == "tabclose" || cmd == "tabc" {
+            this.close_tab();
         } else if cmd == "version" || cmd == "about" {
             status_msg = "Vim- (joke project) - tiny editor on FAB#";
         } else if this.is_number_cmd(cmd) {
@@ -581,6 +733,20 @@ class Editor {
 
     define handle_key(int key) {
         if key == 0 { return; }
+
+        // Global tab shortcuts (work in any mode)
+        if key == 20 { // Ctrl+T -> previous tab
+            this.prev_tab();
+            return;
+        }
+        if key == 25 { // Ctrl+Y -> next tab
+            this.next_tab();
+            return;
+        }
+        if key == 17 { // Ctrl+Q -> close tab
+            this.close_tab();
+            return;
+        }
 
         if mode == Mode.Normal {
             status_msg = "";

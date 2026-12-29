@@ -87,6 +87,16 @@ Simple multi-key commands are supported: `dd` and `gg`.
 - `Backspace` — delete the last command character; if the command buffer is already empty, return to Normal mode.
 - Printable ASCII characters (`32..126`) — append to the command.
 
+### Tabs
+
+A tab bar is shown at the top (the active tab is highlighted).
+
+- `Ctrl+T` — previous tab (left)
+- `Ctrl+Y` — next tab (right)
+- `Ctrl+Q` — close current tab
+
+These shortcuts work in any mode.
+
 ### Quick reference
 
 | Action | Keys / command |
@@ -100,6 +110,9 @@ Simple multi-key commands are supported: `dd` and `gg`.
 | Delete line | `dd` |
 | Delete to end of line | `D` |
 | Command mode | `:` |
+| Previous tab | `Ctrl+T` |
+| Next tab | `Ctrl+Y` |
+| Close tab | `Ctrl+Q` |
 | Save | `:w` |
 | Save as | `:w filename.txt` |
 | Quit | `:q` |
@@ -108,6 +121,9 @@ Simple multi-key commands are supported: `dd` and `gg`.
 | Open file | `:e file.txt` |
 | Reload file | `:e!` |
 | New empty buffer | `:enew` / `:enew!` |
+| New tab | `:tabnew [file]` |
+| Next/prev tab | `:tabnext` / `:tabprev` |
+| Close tab | `:tabclose` |
 | Go to line | `:12` / `:$` |
 | Syntax | `:syntax on/off/reload` |
 | Help | `:help` |
@@ -131,6 +147,10 @@ Supported commands in Command mode:
 | `e! <path>` | Open another file, discarding unsaved changes. |
 | `enew` | Open a new empty buffer (only if there are no unsaved changes). |
 | `enew!` | Open a new empty buffer, discarding changes. |
+| `tabnew [path]` | Open a new tab (empty or with a file). |
+| `tabnext` / `tabn` | Go to the next tab. |
+| `tabprev` / `tabp` | Go to the previous tab. |
+| `tabclose` / `tabc` | Close the current tab. |
 | `:<number>` | Jump to line `<number>` (for example, `:12`). |
 | `:$` | Jump to the last line of the file. |
 | `syntax` | Show syntax highlighting status. |
@@ -199,7 +219,7 @@ What they do:
 ## Limitations and notes
 
 - This is a joke project, not a production editor.
-- Single buffer, single file, no tabs.
+- One buffer per tab, no splits/windows (but tabs are supported).
 - No undo/redo, search, selection, autocomplete, or other grown-up features.
 - Syntax highlighting is simple: word/token based, not a full language parser.
 - Input is mostly designed for printable ASCII characters.
