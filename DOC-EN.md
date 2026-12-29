@@ -1,4 +1,4 @@
-﻿# Vim- — Documentation (EN)
+# Vim- — Documentation (EN)
 
 > This is a joke project. The docs are real, the seriousness is not.
 
@@ -105,6 +105,13 @@ Simple multi-key commands are supported: `dd` and `gg`.
 | Quit | `:q` |
 | Quit without saving | `:q!` |
 | Save and quit | `:wq` or `:x` |
+| Open file | `:e file.txt` |
+| Reload file | `:e!` |
+| New empty buffer | `:enew` / `:enew!` |
+| Go to line | `:12` / `:$` |
+| Syntax | `:syntax on/off/reload` |
+| Help | `:help` |
+| About | `:version` / `:about` |
 
 ## Commands
 
@@ -115,9 +122,23 @@ Supported commands in Command mode:
 | `q` | Quit if there are no unsaved changes. Otherwise show a warning. |
 | `q!` | Quit without saving. |
 | `w` | Save to the current `filename`. |
+| `w!` | Same as `w` (force write). |
 | `w <name>` | Set the filename and save. |
-| `wq` | Save and quit (quits only if saving succeeds). |
-| `x` | Same as `wq`. |
+| `wq` / `x` | Save and quit (quits only if saving succeeds). |
+| `wq!` / `x!` | Force save and quit. |
+| `e <path>` | Open a file (only if there are no unsaved changes). |
+| `e!` | Reload the current file from disk, discarding changes. |
+| `e! <path>` | Open another file, discarding unsaved changes. |
+| `enew` | Open a new empty buffer (only if there are no unsaved changes). |
+| `enew!` | Open a new empty buffer, discarding changes. |
+| `:<number>` | Jump to line `<number>` (for example, `:12`). |
+| `:$` | Jump to the last line of the file. |
+| `syntax` | Show syntax highlighting status. |
+| `syntax on` | Enable syntax highlighting for the current file. |
+| `syntax off` | Disable syntax highlighting. |
+| `syntax reload` | Reload syntax rules for the current file. |
+| `help` | Show a short command hint. |
+| `version` / `about` | Show info about Vim-. |
 
 Any other non-empty command produces `Not an editor command: ...`.
 

@@ -34,10 +34,12 @@ class Editor {
         string char_color = "";
         bool has_char_color = false;
         string pending = "";
+        string exe_path = "";
 
     Editor(string path, string exe_path) {
         this.esc = cast<char>(27).to_str();
         this.filename = path;
+        this.exe_path = exe_path;
         if path != "" && file_exists(path) {
             this.lines = file_lines(path);
         }
@@ -439,6 +441,42 @@ class Editor {
         }
     }
 
+    define is_number_cmd(string s) -> bool {
+        if s.length() == 0 { return false; }
+        for (int i = 0; i < s.length(); i++) {
+            string ch = s.substr(i, 1);
+            if !("0123456789".contains(ch)) { return false; }
+        }
+        return true;
+    }
+
+    define open_file(string path) {
+        this.filename = path;
+        this.lines.clear();
+        if path != "" && file_exists(path) {
+            this.lines = file_lines(path);
+        }
+        if this.lines.empty() {
+            this.lines.addend("");
+        }
+        this.cx = 0;
+        this.cy = 0;
+        this.row_off = 0;
+        this.dirty = false;
+        this.cmd_buf = "";
+        this.pending = "";
+        this.kw_colors.clear();
+        this.has_syntax = false;
+        this.number_color = "";
+        this.has_number_color = false;
+        this.string_color = "";
+        this.has_string_color = false;
+        this.char_color = "";
+        this.has_char_color = false;
+        this.load_syntax(this.exe_path, path);
+        status_msg = $"Opened \"{path}\"";
+    }
+
     define exec_command() {
         string cmd = cmd_buf.trim();
         if cmd == "q" {
@@ -451,12 +489,88 @@ class Editor {
             running = false;
         } else if cmd == "w" {
             this.save_file();
+        } else if cmd == "w!" {
+            this.save_file();
         } else if cmd.start_with("w ") {
             filename = cmd.substr(2, cmd.length() - 2).trim();
             this.save_file();
         } else if cmd == "wq" || cmd == "x" {
             this.save_file();
             if !dirty { running = false; }
+        } else if cmd == "wq!" || cmd == "x!" {
+            this.save_file();
+            if !dirty { running = false; }
+        } else if cmd == "e!" {
+            if filename == "" {
+                status_msg = "No file name";
+            } else {
+                this.open_file(filename);
+                status_msg = $"Reloaded \"{filename}\"";
+            }
+        } else if cmd.start_with("e ") {
+            if dirty {
+                status_msg = "No write since last change (add ! to override)";
+            } else {
+                string path = cmd.substr(2, cmd.length() - 2).trim();
+                this.open_file(path);
+            }
+        } else if cmd.start_with("e! ") {
+            string path = cmd.substr(3, cmd.length() - 3).trim();
+            this.open_file(path);
+        } else if cmd == "enew" {
+            if dirty {
+                status_msg = "No write since last change (add ! to override)";
+            } else {
+                this.open_file("");
+                status_msg = "New empty buffer";
+            }
+        } else if cmd == "enew!" {
+            this.open_file("");
+            status_msg = "New empty buffer";
+        } else if cmd == "$" {
+            cy = lines.length() - 1;
+            cx = 0;
+            status_msg = $"Line {cy + 1}";
+        } else if cmd == "syntax off" {
+            this.has_syntax = false;
+            status_msg = "Syntax: off";
+        } else if cmd == "syntax on" {
+            if filename != "" {
+                this.load_syntax(this.exe_path, filename);
+                if this.has_syntax {
+                    status_msg = "Syntax: on";
+                } else {
+                    status_msg = "Syntax: no rules for this file";
+                }
+            } else {
+                status_msg = "Syntax: no file name";
+            }
+        } else if cmd == "syntax reload" {
+            this.kw_colors.clear();
+            this.has_syntax = false;
+            this.number_color = "";
+            this.has_number_color = false;
+            this.string_color = "";
+            this.has_string_color = false;
+            this.char_color = "";
+            this.has_char_color = false;
+            if filename != "" {
+                this.load_syntax(this.exe_path, filename);
+            }
+            status_msg = this.has_syntax ? "Syntax: reloaded" : "Syntax: no rules for this file";
+        } else if cmd == "syntax" {
+            status_msg = this.has_syntax ? "Syntax: on" : "Syntax: off";
+        } else if cmd == "help" {
+            status_msg = "Commands: w q wq e enew syntax $ <num> help about";
+        } else if cmd == "version" || cmd == "about" {
+            status_msg = "Vim- (joke project) - tiny editor on FAB#";
+        } else if this.is_number_cmd(cmd) {
+            int target = cmd.to_int();
+            if target < 1 { target = 1; }
+            if target > lines.length() { target = lines.length(); }
+            cy = target - 1;
+            cx = 0;
+            status_msg = $"Line {target}";
         } else if cmd != "" {
             status_msg = $"Not an editor command: {cmd}";
         }
