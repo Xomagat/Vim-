@@ -33,6 +33,7 @@ class Editor {
         bool has_string_color = false;
         string char_color = "";
         bool has_char_color = false;
+        string pending = "";
 
     Editor(string path, string exe_path) {
         this.esc = cast<char>(27).to_str();
@@ -394,6 +395,36 @@ class Editor {
         this.clamp_cursor();
     }
 
+    define delete_line() {
+        if lines.length() == 1 {
+            lines[0] = "";
+            cx = 0;
+            cy = 0;
+            dirty = true;
+            return;
+        }
+        lines.remove_at(cy);
+        if cy >= lines.length() { cy = lines.length() - 1; }
+        this.clamp_cursor();
+        dirty = true;
+    }
+
+    define delete_to_end() {
+        string line = lines[cy];
+        if cx < line.length() {
+            lines[cy] = line.substr(0, cx);
+            dirty = true;
+            this.clamp_cursor();
+        }
+    }
+
+    define open_line_above() {
+        lines.insert(cy, "");
+        cx = 0;
+        mode = Mode.Insert;
+        dirty = true;
+    }
+
     define save_file() {
         if filename == "" {
             status_msg = "Error: No file name (use :w filename)";
@@ -439,19 +470,68 @@ class Editor {
 
         if mode == Mode.Normal {
             status_msg = "";
+
+            // Pending multi-key commands (dd, gg)
+            if pending == "d" {
+                pending = "";
+                if key == 100 { // 'd'
+                    this.delete_line();
+                } else if key != 27 {
+                    status_msg = "Unknown command: d";
+                }
+                this.clamp_cursor();
+                return;
+            }
+            if pending == "g" {
+                pending = "";
+                if key == 103 { // 'g'
+                    cy = 0;
+                    cx = 0;
+                } else if key != 27 {
+                    status_msg = "Unknown command: g";
+                }
+                this.clamp_cursor();
+                return;
+            }
+
             if key == 105 { // 'i'
                 mode = Mode.Insert;
             } else if key == 97 { // 'a'
                 mode = Mode.Insert;
                 if lines[cy].length() > 0 { cx++; }
+            } else if key == 65 { // 'A'
+                cx = lines[cy].length();
+                mode = Mode.Insert;
+            } else if key == 73 { // 'I'
+                cx = 0;
+                mode = Mode.Insert;
             } else if key == 111 { // 'o'
                 lines.insert(cy + 1, "");
                 cy++;
                 cx = 0;
                 mode = Mode.Insert;
                 dirty = true;
+            } else if key == 79 { // 'O'
+                this.open_line_above();
             } else if key == 120 { // 'x'
                 this.delete_char_under();
+            } else if key == 100 { // 'd' (pending)
+                pending = "d";
+                status_msg = "d...";
+            } else if key == 68 { // 'D'
+                this.delete_to_end();
+            } else if key == 103 { // 'g' (pending)
+                pending = "g";
+                status_msg = "g...";
+            } else if key == 71 { // 'G'
+                cy = lines.length() - 1;
+                cx = 0;
+            } else if key == 48 { // '0'
+                cx = 0;
+            } else if key == 36 { // '$'
+                string line = lines[cy];
+                if line.length() > 0 { cx = line.length() - 1; }
+                else { cx = 0; }
             } else if key == 58 { // ':'
                 mode = Mode.Command;
                 cmd_buf = "";
