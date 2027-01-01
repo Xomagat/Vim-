@@ -3,21 +3,12 @@ use system;
 use "src/tty.fab";
 use "src/Editor.fab";
 
-#define VERSION "2.0"
-
 define main(list<string> args) -> int {
-    if args.length() == 2 && (args[1] == "-v" || args[1] == "--version")
-    {
-        writeln "Vim-: " + VERSION;
-        return 0;
-    }
-
-    string esc = cast<char>(27).to_str();
     string target = args.length() > 1 ? args[1] : "";
     string exe = args.length() > 0 ? args[0] : "";
     Editor ed = new Editor(target, exe);
 
-    write $"{esc}[?1049h";
+    write "\o33[?1049h";
     console.flush();
     tty_enable_raw();
 
@@ -28,7 +19,7 @@ define main(list<string> args) -> int {
             ed.handle_key(k);
         }
     } finally {
-        write $"{esc}[?1049l{esc}[?25h";
+        write "\o33[?1049l\o33[?25h";
         console.flush();
         tty_disable_raw();
     }

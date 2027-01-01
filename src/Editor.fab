@@ -2,9 +2,12 @@ use io;
 use strbuf;
 use console;
 use json;
+use system;
+use path;
 use "tty.fab";
 use "Mode.fab";
 use "Tab.fab";
+use "Explorer.fab";
 
 class Editor {
     public:
@@ -18,7 +21,6 @@ class Editor {
         string filename = "";
         string cmd_buf = "";
         string status_msg = "HELP: i = Insert | Esc = Normal | :w = Save | :q = Quit";
-        string esc = "";
         bool dirty = false;
         bool running = true;
         dict<string, string> kw_colors;
@@ -36,9 +38,11 @@ class Editor {
         strbuf hl_out;
         strbuf hl_tok;
         strbuf hl_lit;
+        Explorer explorer;
+        bool explorer_open = false;
+        string explorer_last_path = "";
 
     Editor(string path, string exe_path) {
-        this.esc = cast<char>(27).to_str();
         this.filename = path;
         this.exe_path = exe_path;
         this.hl_out = sb_new();
@@ -56,6 +60,9 @@ class Editor {
         this.tabs.addend(t);
         this.active_tab = 0;
         this.save_to_tab();
+
+        this.explorer_last_path = cwd();
+        this.explorer_open = false;
     }
 
     define color_code(string name) -> string {
@@ -184,7 +191,7 @@ class Editor {
         if token == "" { return; }
         if kw_colors.contains(token) {
             string code = kw_colors[token];
-            sb.addend($"{esc}[{code}m{token}{esc}[0m");
+            sb.addend($"\o33[{code}m{token}\o33[0m");
         } else {
             sb.addend(token);
         }
@@ -233,7 +240,7 @@ class Editor {
                         break;
                     }
                 }
-                sb.addend($"{esc}[{string_color}m{lit.to_str()}{esc}[0m");
+                sb.addend($"\o33[{string_color}m{lit.to_str()}\o33[0m");
                 continue;
             }
 
@@ -259,7 +266,7 @@ class Editor {
                         break;
                     }
                 }
-                sb.addend($"{esc}[{char_color}m{lit.to_str()}{esc}[0m");
+                sb.addend($"\o33[{char_color}m{lit.to_str()}\o33[0m");
                 continue;
             }
 
@@ -275,7 +282,7 @@ class Editor {
                         break;
                     }
                 }
-                sb.addend($"{esc}[{number_color}m{lit.to_str()}{esc}[0m");
+                sb.addend($"\o33[{number_color}m{lit.to_str()}\o33[0m");
                 continue;
             }
 
@@ -437,77 +444,85 @@ class Editor {
         screen_cols = tty_cols();
         this.scroll();
 
+        int exp_w = 0;
+        if this.explorer_open { exp_w = this.explorer.width; }
+        int edit_w = screen_cols - exp_w;
+        if edit_w < 10 { edit_w = 10; }
+
         strbuf sb = sb_new();
-        sb.addend($"{esc}[?25l{esc}[H");
+        sb.addend("\o33[?25l\o33[H");
 
         // Tab bar (top line)
         for (int i = 0; i < tabs.length(); i++) {
-            string name = tabs[i].filename == "" ? "[No Name]" : tabs[i].filename;
+            string name = tabs[i].filename == "" ? "[No Name]" : path_basename(tabs[i].filename);
             bool is_dirty = tabs[i].dirty;
             if i == active_tab {
-                name = this.filename == "" ? "[No Name]" : this.filename;
+                name = this.filename == "" ? "[No Name]" : path_basename(this.filename);
                 is_dirty = this.dirty;
             }
             string mark = is_dirty ? "*" : "";
             if i == active_tab {
-                sb.addend($"{esc}[7m {i + 1}:{name}{mark} {esc}[0m");
+                sb.addend("\o33[7m " + (i + 1).to_str() + ":" + name + mark + " \o33[0m");
             } else {
-                sb.addend($" {i + 1}:{name}{mark} ");
+                sb.addend(" " + (i + 1).to_str() + ":" + name + mark + " ");
             }
         }
-        sb.addend($"{esc}[K\r\n");
+        sb.addend("\o33[K\r\n");
 
         int text_rows = screen_rows - 3;
         if text_rows < 1 { text_rows = 1; }
         for (int y = 0; y < text_rows; y++) {
+            if this.explorer_open {
+                this.explorer.render(sb, y, text_rows, "\o33");
+            }
+
             int file_row = y + row_off;
             if file_row < lines.length() {
                 string line = lines[file_row];
-                if line.length() > screen_cols {
-                    line = line.substr(0, screen_cols);
+                if line.length() > edit_w {
+                    line = line.substr(0, edit_w);
                 }
                 sb.addend(this.highlight(line));
             } else {
-                sb.addend($"{esc}[34m~{esc}[0m");
+                sb.addend("\o33[34m~\o33[0m");
             }
-            sb.addend($"{esc}[K\r\n");
+            sb.addend("\o33[K\r\n");
         }
 
         string mode_str = mode == Mode.Normal ? " NORMAL " : (mode == Mode.Insert ? " INSERT " : " COMMAND ");
-        string fname = filename == "" ? "[No Name]" : filename;
+        string fname = filename == "" ? "[No Name]" : path_basename(filename);
         string mod_flag = dirty ? " [+]" : "";
-        string left_status = $"{mode_str} {fname}{mod_flag}";
-        string right_status = $"{cy + 1}:{cx + 1} ";
+        string left_status = mode_str + " " + fname + mod_flag;
+        string right_status = (cy + 1).to_str() + ":" + (cx + 1).to_str() + " ";
 
         int pad = screen_cols - left_status.length() - right_status.length();
-        sb.addend($"{esc}[7m");
+        sb.addend("\o33[7m");
         sb.addend(left_status);
         if pad > 0 {
             sb.addend_char_repeat(' ', pad);
         }
         sb.addend(right_status);
-        sb.addend($"{esc}[0m\r\n");
+        sb.addend("\o33[0m\r\n");
 
         if mode == Mode.Command {
-            sb.addend($":{cmd_buf}");
+            sb.addend(":" + cmd_buf);
         } else {
             sb.addend(status_msg);
         }
-        sb.addend($"{esc}[K");
+        sb.addend("\o33[K");
 
         int cur_y = (cy - row_off) + 2;
-        int cur_x = cx + 1;
+        int cur_x = cx + 1 + exp_w;
         if mode == Mode.Command {
             cur_y = screen_rows;
             cur_x = cmd_buf.length() + 2;
         }
-        sb.addend($"{esc}[{cur_y};{cur_x}H{esc}[?25h");
+        sb.addend("\o33[" + cur_y.to_str() + ";" + cur_x.to_str() + "H\o33[?25h");
 
         write sb.to_str();
         console.flush();
         delete sb;
     }
-
     define insert_char(char c) {
         string line = lines[cy];
         string left = line.substr(0, cx);
@@ -768,9 +783,49 @@ class Editor {
             this.close_tab();
             return;
         }
+        if key == 5 { // Ctrl+E -> toggle explorer
+            if this.explorer_open {
+                this.explorer_last_path = this.explorer.path;
+                Explorer ex = this.explorer;
+                delete ex;
+                this.explorer_open = false;
+            } else {
+                string p = this.explorer_last_path;
+                if p == "" { p = cwd(); }
+                this.explorer = new Explorer(p);
+                this.explorer_open = true;
+            }
+            return;
+        }
 
         if mode == Mode.Normal {
             status_msg = "";
+
+            // Explorer navigation (when open)
+            if this.explorer_open {
+                if key == 1000 { // Up
+                    this.explorer.move_up();
+                    return;
+                } else if key == 1001 { // Down
+                    this.explorer.move_down();
+                    return;
+                } else if key == 13 || key == 10 { // Enter
+                    string picked = this.explorer.enter();
+                    if picked != "" {
+                        this.open_new_tab(picked);
+                    }
+                    return;
+                } else if key == 8 || key == 127 || key == 1002 { // Backspace / Left
+                    this.explorer.back();
+                    return;
+                } else if key == 1003 { // Right -> enter/open
+                    string picked = this.explorer.enter();
+                    if picked != "" {
+                        this.open_new_tab(picked);
+                    }
+                    return;
+                }
+            }
 
             // Pending multi-key commands (dd, gg)
             if pending == "d" {

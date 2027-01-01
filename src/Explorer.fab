@@ -1,0 +1,181 @@
+﻿use path;
+use strbuf;
+
+class Explorer {
+    public:
+        string path = "";
+        list<string> names;
+        int selected = 0;
+        int scroll = 0;
+        int width = 28;
+        bool open = true;
+
+    Explorer(string start_path) {
+        this.path = start_path;
+        this.load_dir(start_path);
+    }
+
+    define is_dir_path(string p) -> bool {
+        fileinfo fi = new fileinfo(p);
+        bool d = fi.is_dir();
+        delete fi;
+        return d;
+    }
+
+    define file_ext(string name) -> string {
+        int dot = -1;
+        for (int i = 0; i < name.length(); i++) {
+            if name.substr(i, 1) == "." { dot = i; }
+        }
+        if dot < 0 { return ""; }
+        string ext = name.substr(dot + 1, name.length() - dot - 1);
+        return ext.to_lower();
+    }
+
+    define is_blocked(string name) -> bool {
+        string ext = this.file_ext(name);
+        if ext == "" { return false; }
+        return ext == "exe" || ext == "dll" || ext == "so" || ext == "dylib" || ext == "o" || ext == "obj"
+            || ext == "a" || ext == "lib" || ext == "bin" || ext == "png" || ext == "jpg" || ext == "jpeg"
+            || ext == "gif" || ext == "bmp" || ext == "ico" || ext == "webp" || ext == "zip" || ext == "rar"
+            || ext == "7z" || ext == "tar" || ext == "gz" || ext == "pdf" || ext == "mp3" || ext == "mp4"
+            || ext == "wav" || ext == "avi" || ext == "mkv" || ext == "woff" || ext == "woff2" || ext == "ttf"
+            || ext == "eot" || ext == "class" || ext == "pyc" || ext == "pdb" || ext == "ilk";
+    }
+
+    define load_dir(string p) {
+        this.path = p;
+        this.names.clear();
+        this.selected = 0;
+        this.scroll = 0;
+
+        list<string> entries = list_dir(p);
+        // dirs first, then files
+        for (int i = 0; i < entries.length(); i++) {
+            string name = entries[i];
+            string full = path_join(p, name);
+            if this.is_dir_path(full) {
+                this.names.addend(name + "/");
+            }
+        }
+        for (int i = 0; i < entries.length(); i++) {
+            string name = entries[i];
+            string full = path_join(p, name);
+            if !this.is_dir_path(full) {
+                this.names.addend(name);
+            }
+        }
+    }
+
+    define clamp() {
+        if this.names.length() == 0 {
+            this.selected = 0;
+            this.scroll = 0;
+            return;
+        }
+        if this.selected < 0 { this.selected = 0; }
+        if this.selected >= this.names.length() { this.selected = this.names.length() - 1; }
+    }
+
+    define ensure_visible(int rows) {
+        this.clamp();
+        if rows < 1 { rows = 1; }
+        if this.selected < this.scroll { this.scroll = this.selected; }
+        if this.selected >= this.scroll + rows { this.scroll = this.selected - rows + 1; }
+        if this.scroll < 0 { this.scroll = 0; }
+    }
+
+    define move_up() {
+        if this.selected > 0 { this.selected--; }
+    }
+
+    define move_down() {
+        if this.selected + 1 < this.names.length() { this.selected++; }
+    }
+
+    define parent_dir(string p) -> string {
+        string d = path_dirname(p);
+        if d == "" { return p; }
+        return d;
+    }
+
+    define back() {
+        string parent = this.parent_dir(this.path);
+        if parent != this.path {
+            this.load_dir(parent);
+        }
+    }
+
+    define current_full_path() -> string {
+        if this.names.length() == 0 { return ""; }
+        string name = this.names[this.selected];
+        if name.length() > 0 && name.substr(name.length() - 1, 1) == "/" {
+            name = name.substr(0, name.length() - 1);
+        }
+        return path_join(this.path, name);
+    }
+
+    define enter() -> string {
+        if this.names.length() == 0 { return ""; }
+        string full = this.current_full_path();
+        if full == "" { return ""; }
+        if this.is_dir_path(full) {
+            this.load_dir(full);
+            return "";
+        }
+        string name = this.names[this.selected];
+        if this.is_blocked(name) {
+            return "";
+        }
+        return full;
+    }
+
+    define render(strbuf sb, int row, int text_rows, string esc) -> void {
+        // row is 0-based within text area
+        int inner_w = this.width - 1;
+        if inner_w < 4 { inner_w = 4; }
+
+        if row == 0 {
+            string title = " Explorer ";
+            if title.length() > inner_w { title = title.substr(0, inner_w); }
+            sb.addend(title);
+            int pad = inner_w - title.length();
+            if pad > 0 { sb.addend_char_repeat(' ', pad); }
+            sb.addend("|");
+            return;
+        }
+
+        int list_rows = text_rows - 1;
+        if list_rows < 1 { list_rows = 1; }
+        this.ensure_visible(list_rows);
+
+        int idx = this.scroll + (row - 1);
+        if idx >= 0 && idx < this.names.length() {
+            string name = this.names[idx];
+            bool blocked = false;
+            if name.length() > 0 && name.substr(name.length() - 1, 1) != "/" {
+                blocked = this.is_blocked(name);
+            }
+            if name.length() > inner_w {
+                name = name.substr(0, inner_w);
+            }
+            if idx == this.selected {
+                sb.addend($"{esc}[7m");
+                if blocked { sb.addend($"{esc}[90m"); }
+                sb.addend(name);
+                int pad = inner_w - name.length();
+                if pad > 0 { sb.addend_char_repeat(' ', pad); }
+                sb.addend($"{esc}[0m");
+            } else {
+                if blocked { sb.addend($"{esc}[90m"); }
+                sb.addend(name);
+                if blocked { sb.addend($"{esc}[0m"); }
+                int pad = inner_w - name.length();
+                if pad > 0 { sb.addend_char_repeat(' ', pad); }
+            }
+        } else {
+            sb.addend_char_repeat(' ', inner_w);
+        }
+        sb.addend("|");
+    }
+}
